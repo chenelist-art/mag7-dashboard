@@ -126,7 +126,7 @@ Everything is in `config.py`:
 | Problem | Fix |
 |---|---|
 | Action fails at "Build data" with no prices | Yahoo sometimes rate-limits. Re-run it. The site keeps yesterday's data until then. |
-| Action fails at "deploy" | Check **Settings → Pages → Source = GitHub Actions** |
+| Action fails at "deploy" | Check **Settings → Pages → Source = GitHub Actions**. A one-off "No artifacts named github-pages" error is a GitHub hiccup; the workflow now waits a minute and retries once. |
 | Action fails at "git push" | **Settings → Actions → General → Workflow permissions → Read and write** |
 | Market breadth section says "No market data yet" | Check the Action log for "Market breadth failed". Usually Yahoo rate-limiting — re-run the workflow. |
 | AI summary missing | Check the secret name is exactly `GEMINI_API_KEY`, and look at the Action log for "AI summary failed" |
