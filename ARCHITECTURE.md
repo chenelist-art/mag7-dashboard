@@ -28,7 +28,7 @@ Yahoo's options data and CBOE's can't be called from a web page (they block othe
 | `src/quant` | Options, volatility, gamma, anomaly, attribution and CTA maths | Pure functions. The clock and data are passed in, so everything can be tested |
 | `src/state` | Small typed store | Loads once, never rejects, survives a broken view |
 | `src/views` | One folder per tab | `options`, `premarket` and `cta` are separate downloads. Three.js loads only when the 3D surface is shown |
-| `src/styles` | `picturebook.css` for the original tabs, `terminal.css` for the dark ones | The dark theme is switched on by `html[data-mode="terminal"]` |
+| `src/styles` | `picturebook.css` is the site's look, `panels.css` adds pieces for the three newer tabs | Chart and 3D colours are in `src/lib/panels.ts` and `src/views/options/colors.ts` |
 
 ### Data status
 Each file is `loading`, `live`, `stale`, `simulated` or `error`.

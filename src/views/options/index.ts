@@ -4,8 +4,8 @@ import { resources } from "../../data/load";
 import type { OptionsPayload } from "../../data/types";
 import { draw } from "../../lib/charts";
 import { $, all, compact, esc, localTime, money, pct } from "../../lib/dom";
-import { darkOptions, seg, sign, sourceNote, statusBadge, T, tile, verticalLines } from "../../lib/terminal";
-import type { Line } from "../../lib/terminal";
+import { panelOptions, seg, sign, sourceNote, statusBadge, T, tile, verticalLines } from "../../lib/panels";
+import type { Line } from "../../lib/panels";
 import { analyseChain } from "../../quant/chainAnalysis";
 import type { ChainAnalysis } from "../../quant/chainAnalysis";
 import { surfaceIv } from "../../quant/ivSolver";
@@ -27,19 +27,19 @@ const day = (d: string): string => new Date(d + "T12:00:00Z").toLocaleDateString
 
 export function mount(): void {
   $("optionsView").innerHTML = `
-    <div class="t-head"><h2 class="t-title">Options workbench</h2><span id="oStatus"></span><span class="dim small" id="oAsof"></span></div>
+    <div class="p-head"><h2 class="big-h"><svg class="ico" aria-hidden="true"><use href="#i-fuji"/></svg>Options workbench</h2><span id="oStatus"></span><span class="dim small" id="oAsof"></span></div>
     <div id="oNote"></div>
     <div id="oBody" hidden>
-      <div class="t-ctl" id="oCtl"></div>
-      <div class="t-tiles" id="oTiles" style="margin-bottom:14px"></div>
-      <div class="t-stage" id="oStage"><div class="t-hud" id="oHud" hidden></div><div class="t-legend" id="oLegend"></div></div>
+      <div class="p-ctl" id="oCtl"></div>
+      <div class="tiles" id="oTiles" style="margin-bottom:14px"></div>
+      <div class="p-stage" id="oStage"><div class="p-hud" id="oHud" hidden></div><div class="p-legend" id="oLegend"></div></div>
       <p class="dim small" id="oStageNote" style="margin-top:8px"></p>
-      <div class="t-row">
-        <div class="t-panel"><h3>Open interest and volume by strike</h3><p class="dim small" id="oOiNote"></p><div class="t-chart"><canvas id="oOiChart" role="img" aria-label="Open interest by strike"></canvas></div></div>
-        <div class="t-panel"><h3>Gamma exposure by strike</h3><p class="dim small">Dollars of stock dealers would trade per 1% move. Cyan calms moves, red feeds them.</p><div class="t-chart"><canvas id="oGexChart" role="img" aria-label="Gamma exposure by strike"></canvas></div></div>
+      <div class="p-row">
+        <div class="card"><h3>Open interest and volume by strike</h3><p class="dim small" id="oOiNote"></p><div class="p-chart"><canvas id="oOiChart" role="img" aria-label="Open interest by strike"></canvas></div></div>
+        <div class="card"><h3>Gamma exposure by strike</h3><p class="dim small">Dollars of stock dealers would trade per 1% move. Green calms moves, coral feeds them.</p><div class="p-chart"><canvas id="oGexChart" role="img" aria-label="Gamma exposure by strike"></canvas></div></div>
       </div>
-      <div class="t-panel"><h3>Prices and Greeks near the share price</h3><p class="dim small" id="oGreekNote"></p><div class="tbl-wrap"><table id="oGreeks"></table></div></div>
-      <div class="t-panel"><h3>How to read this</h3><ul class="dim">
+      <div class="card"><h3>Prices and Greeks near the share price</h3><p class="dim small" id="oGreekNote"></p><div class="tbl-wrap"><table id="oGreeks"></table></div></div>
+      <div class="card"><h3>How to read this</h3><ul class="dim">
         <li>Implied volatility is worked out here from option prices, using the middle of the bid and ask when both exist and the last trade otherwise. After hours it is mostly last trades, so treat single points with care.</li>
         <li>Gamma exposure assumes dealers own the calls and are short the puts. That is the usual convention, but nobody can see their real positions.</li>
         <li>Max pain is the strike where option buyers as a group would be paid least at expiry. It is a reference level, not a forecast.</li>
@@ -70,12 +70,12 @@ function render(d: OptionsPayload): void {
 function controls(d: OptionsPayload, a: ChainAnalysis): void {
   const opt = (v: string, l: string, on: boolean): string => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(l)}</option>`;
   $("oCtl").innerHTML = `
-    <label class="t-field">Stock<select id="oSym">${Object.values(d.chains).map((c) => opt(c.symbol, `${c.symbol}  ${c.name}`, c.symbol === ui.symbol)).join("")}</select></label>
-    <label class="t-field">Expiry for the panels<select id="oExp">${opt("", "All expiries", !ui.expiry)}${a.expiries.map((e) => opt(e.date, `${day(e.date)} (${Math.max(0, Math.round(daysToExpiry(e.date, a.now)))}d)`, e.date === ui.expiry)).join("")}</select></label>
-    <div class="t-field">Surface height${seg("metric", (Object.keys(METRICS) as Metric[]).map((m) => [m, METRICS[m].label] as const), ui.metric)}</div>
-    <div class="t-field">Strike axis${seg("axis", [["strike", "Price"], ["moneyness", "K/S"]] as const, ui.axis)}</div>
-    <div class="t-field">View${seg("flat", [["3d", "3D"], ["flat", "Flat map"]] as const, ui.flat ? "flat" : "3d")}</div>
-    <button class="t-btn" type="button" id="oReset">Reset view</button>`;
+    <label class="p-field">Stock<select id="oSym">${Object.values(d.chains).map((c) => opt(c.symbol, `${c.symbol}  ${c.name}`, c.symbol === ui.symbol)).join("")}</select></label>
+    <label class="p-field">Expiry for the panels<select id="oExp">${opt("", "All expiries", !ui.expiry)}${a.expiries.map((e) => opt(e.date, `${day(e.date)} (${Math.max(0, Math.round(daysToExpiry(e.date, a.now)))}d)`, e.date === ui.expiry)).join("")}</select></label>
+    <div class="p-field">Surface height${seg("metric", (Object.keys(METRICS) as Metric[]).map((m) => [m, METRICS[m].label] as const), ui.metric)}</div>
+    <div class="p-field">Strike axis${seg("axis", [["strike", "Price"], ["moneyness", "K/S"]] as const, ui.axis)}</div>
+    <div class="p-field">View${seg("flat", [["3d", "3D"], ["flat", "Flat map"]] as const, ui.flat ? "flat" : "3d")}</div>
+    <button class="btn" type="button" id="oReset">Reset view</button>`;
   const redraw = (): void => render(d);
   $<HTMLSelectElement>("oSym").onchange = (e) => { ui.symbol = (e.target as HTMLSelectElement).value; ui.expiry = ""; redraw(); $("oSym").focus(); };
   $<HTMLSelectElement>("oExp").onchange = (e) => { ui.expiry = (e.target as HTMLSelectElement).value; redraw(); $("oExp").focus(); };
@@ -104,20 +104,20 @@ function tiles(a: ChainAnalysis): void {
 
 function charts(a: ChainAnalysis): void {
   const v = a.view(ui.expiry), S = a.chain.spot, close = <R extends { strike: number }>(xs: R[]): R[] => xs.filter((r) => Math.abs(r.strike / S - 1) <= 0.25);
-  const oi = close(v.strikes), g = close(v.gex), lines: Line[] = [{ at: S, label: "Spot", color: T.text }];
-  if (v.pain) lines.push({ at: v.pain.strike, label: "Max pain", color: T.amber });
+  const oi = close(v.strikes), g = close(v.gex), lines: Line[] = [{ at: S, label: "Spot", color: T.spot, text: T.spotText }];
+  if (v.pain) lines.push({ at: v.pain.strike, label: "Max pain", color: T.pain, text: T.painText });
   $("oOiNote").textContent = `${ui.expiry ? `Expiry ${day(ui.expiry)}` : "All listed expiries"}. Calls above zero, puts below. Faint bars are the latest day's volume.`;
   const bar = (label: string, data: number[], color: string, stack: string) => ({ label, data, backgroundColor: color, stack, barPercentage: 1, categoryPercentage: 0.85 });
   const title = (l: string): string => `Strike $${l}`;
   draw("oOiChart", {
     type: "bar", plugins: [verticalLines(lines)],
-    data: { labels: oi.map((r) => r.strike), datasets: [bar("Call OI", oi.map((r) => r.callOi), T.cyan, "oi"), bar("Put OI", oi.map((r) => -r.putOi), T.red, "oi"), bar("Call volume", oi.map((r) => r.callVol), T.cyan + "55", "v"), bar("Put volume", oi.map((r) => -r.putVol), T.red + "55", "v")] },
-    options: darkOptions({ y: (x) => compact(Math.abs(x), 0), tip: (x) => Math.abs(x).toLocaleString("en-US"), title, stacked: true, legend: true }),
+    data: { labels: oi.map((r) => r.strike), datasets: [bar("Call OI", oi.map((r) => r.callOi), T.up, "oi"), bar("Put OI", oi.map((r) => -r.putOi), T.down, "oi"), bar("Call volume", oi.map((r) => r.callVol), T.up + "66", "v"), bar("Put volume", oi.map((r) => -r.putVol), T.down + "66", "v")] },
+    options: panelOptions({ y: (x) => compact(Math.abs(x), 0), tip: (x) => Math.abs(x).toLocaleString("en-US"), title, stacked: true, legend: true }),
   } as ChartConfiguration);
   draw("oGexChart", {
-    type: "bar", plugins: [verticalLines(v.flip ? [lines[0]!, { at: v.flip, label: "Gamma flip", color: T.amber }] : [lines[0]!])],
-    data: { labels: g.map((r) => r.strike), datasets: [{ label: "Net gamma", data: g.map((r) => r.net), backgroundColor: g.map((r) => r.net >= 0 ? T.cyan : T.red), barPercentage: 1, categoryPercentage: 0.85 }] },
-    options: darkOptions({ y: dollars, tip: dollars, title }),
+    type: "bar", plugins: [verticalLines(v.flip ? [lines[0]!, { at: v.flip, label: "Gamma flip", color: T.pain, text: T.painText }] : [lines[0]!])],
+    data: { labels: g.map((r) => r.strike), datasets: [{ label: "Net gamma", data: g.map((r) => r.net), backgroundColor: g.map((r) => r.net >= 0 ? T.up : T.down), barPercentage: 1, categoryPercentage: 0.85 }] },
+    options: panelOptions({ y: dollars, tip: dollars, title }),
   } as ChartConfiguration);
 }
 
@@ -147,7 +147,7 @@ async function stage(a: ChainAnalysis): Promise<void> {
   }
   const input: SceneInput = {
     grid, strikeLabel, valueLabel: FORMAT[ui.metric],
-    markers: [{ strike: S, label: `SPOT ${money(S)}`, color: T.cyan }, ...(pain ? [{ strike: pain.strike, label: `MAX PAIN ${money(pain.strike)}`, color: T.amber }] : [])],
+    markers: [{ strike: S, label: `Spot ${money(S)}`, color: T.spot, text: T.spotText }, ...(pain ? [{ strike: pain.strike, label: `Max pain ${money(pain.strike)}`, color: T.pain, text: T.painText }] : [])],
   };
   const hover = (h: Hover | null): void => hud(h, input, S);
   const useFlat = ui.flat || webglMissing;
@@ -158,7 +158,7 @@ async function stage(a: ChainAnalysis): Promise<void> {
       $("oStageNote").textContent = "Loading the 3D view…";
       try {
         // The axis labels are drawn into pictures, so the font has to be ready first (but never wait long for it).
-        const font = document.fonts.load("700 44px 'Barlow Condensed'").catch(() => []);
+        const font = document.fonts.load('44px "Huninn"').catch(() => []);
         const [{ SurfaceScene }] = await Promise.all([import("./surface3d"), Promise.race([font, new Promise((r) => setTimeout(r, 1500))])]);
         if (mine !== ticket) return; // the user changed something while it loaded
         renderer = new SurfaceScene($("oStage"), (h) => currentHover(h), () => { webglMissing = true; void stage(a); });
@@ -173,7 +173,7 @@ async function stage(a: ChainAnalysis): Promise<void> {
   }
   currentHover = hover;
   renderer!.show(input);
-  $("oLegend").innerHTML = `<span>${esc(METRICS[ui.metric].label)}: ${ui.metric === "gex" ? "negative" : "low"}<span class="t-ramp" style="background:linear-gradient(90deg,${ramp(ui.metric).join(",")})"></span>${ui.metric === "gex" ? "positive" : "high"}</span>`;
+  $("oLegend").innerHTML = `<span>${esc(METRICS[ui.metric].label)}: ${ui.metric === "gex" ? "negative" : "low"}<span class="p-ramp" style="background:linear-gradient(90deg,${ramp(ui.metric).join(",")})"></span>${ui.metric === "gex" ? "positive" : "high"}</span>`;
   $("oStageNote").textContent = [
     webglMissing && !ui.flat ? "This browser can't show 3D, so here is the flat map." : ui.flat ? "Point at a cell for exact values." : "Drag to rotate, scroll to zoom, right-drag to pan. Point at the surface for exact values.",
     grid.top < grid.max ? `The height stops at ${FORMAT.iv(grid.top)} so a few extreme values (up to ${FORMAT.iv(grid.max)}) don't flatten the rest.` : "",

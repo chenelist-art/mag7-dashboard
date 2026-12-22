@@ -1,6 +1,6 @@
 /** Entry point: tabs, and wiring the two picture-book data files to their views. */
 import "./styles/picturebook.css";
-import "./styles/terminal.css";
+import "./styles/panels.css";
 import { resources } from "./data/load";
 import type { Resource, Source } from "./state/store";
 import { $, all, esc, localTime } from "./lib/dom";
@@ -10,28 +10,27 @@ import { initMarket, showMarket } from "./views/market";
 const VIEWS = ["market", "ideas", "mag7", "options", "premarket", "cta"] as const;
 type View = (typeof VIEWS)[number];
 const isView = (x: string): x is View => (VIEWS as readonly string[]).includes(x);
-const DARK: Partial<Record<View, () => Promise<{ mount(): void }>>> = {
+const LAZY: Partial<Record<View, () => Promise<{ mount(): void }>>> = {
   options: () => import("./views/options"), premarket: () => import("./views/premarket"), cta: () => import("./views/cta"),
 };
 const mounted = new Set<View>();
 
 async function show(view: View): Promise<void> {
-  document.documentElement.dataset.mode = DARK[view] ? "terminal" : "picturebook";
   all(document, ".view").forEach((el) => { el.hidden = el.dataset.view !== view; });
   all($("viewnav"), "a").forEach((a) => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (view === "market") showMarket();
   if (view === "mag7") showMag7();
-  const load = DARK[view];
+  const load = LAZY[view];
   if (!load || mounted.has(view)) return;
   mounted.add(view);
   const host = $(`${view}View`);
-  host.innerHTML = '<p class="dim">Loading…</p>';
+  host.innerHTML = '<p class="sub">Loading…</p>';
   try {
     (await load()).mount();
   } catch (e) {
     console.error(e);
     mounted.delete(view);
-    host.innerHTML = '<div class="t-note bad">This tab could not be loaded. Check your connection, then <button class="t-btn" type="button">try again</button></div>';
+    host.innerHTML = '<div class="notice">This tab could not be loaded. Check your connection, then <button class="btn" type="button">try again</button></div>';
     host.querySelector("button")!.onclick = () => void show(view);
   }
 }

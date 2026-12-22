@@ -1,5 +1,5 @@
 /** Flat map of the same grid. Used when WebGL is missing, or when the user picks it. */
-import { T } from "../../lib/terminal";
+import { FONT, T } from "../../lib/panels";
 import { heightOf } from "../../quant/surfaceGrid";
 import { rampColor } from "./colors";
 import type { Hover, SceneInput } from "./surface3d";
@@ -28,12 +28,13 @@ export class FlatMap {
     if (!input || !g || !this.host.clientWidth) return;
     const dpr = Math.min(devicePixelRatio, 2), { l, t, w, h } = this.box(), { grid } = input, n = grid.strikes.length, m = grid.rows.length;
     c.width = this.host.clientWidth * dpr; c.height = this.host.clientHeight * dpr;
-    g.scale(dpr, dpr); g.fillStyle = T.bg; g.fillRect(0, 0, c.width, c.height);
+    g.scale(dpr, dpr); g.fillStyle = T.paper; g.fillRect(0, 0, c.width, c.height);
     grid.values.forEach((row, r) => row.forEach((v, k) => {
       g.fillStyle = rampColor(grid.metric, heightOf(grid, v));
       g.fillRect(l + k * w / n, t + r * h / m, w / n + 0.6, h / m + 0.6);
     }));
-    g.font = "15px 'Barlow Condensed', sans-serif"; g.fillStyle = T.dim; g.textAlign = "right"; g.textBaseline = "middle";
+    g.strokeStyle = T.text; g.lineWidth = 2.5; g.strokeRect(l, t, w, h);
+    g.font = "13px " + FONT; g.fillStyle = T.dim; g.textAlign = "right"; g.textBaseline = "middle";
     grid.rows.forEach((r, i) => { if (r.expiry) g.fillText(`${Math.max(0, Math.round(r.dte))}d`, l - 8, t + (i + 0.5) * h / m); });
     g.textAlign = "center";
     for (let i = 0; i <= 6; i++) { const k = Math.round(i * (n - 1) / 6); g.fillText(input.strikeLabel(grid.strikes[k]!), l + (k + 0.5) * w / n, t + h + 14); }
@@ -41,7 +42,7 @@ export class FlatMap {
       const f = (mk.strike - grid.strikes[0]!) / (grid.strikes[n - 1]! - grid.strikes[0]!);
       if (f < 0 || f > 1) return;
       const x = l + (0.5 + f * (n - 1)) * w / n;
-      g.strokeStyle = g.fillStyle = mk.color; g.lineWidth = 2; g.beginPath(); g.moveTo(x, t - 4); g.lineTo(x, t + h); g.stroke(); g.fillText(mk.label, x, t - 14 - 16 * i);
+      g.strokeStyle = mk.color; g.fillStyle = mk.text; g.lineWidth = 3; g.beginPath(); g.moveTo(x, t - 4); g.lineTo(x, t + h); g.stroke(); g.fillText(mk.label, x, t - 14 - 16 * i);
     });
   }
   private readonly move = (e: PointerEvent): void => {

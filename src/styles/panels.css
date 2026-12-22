@@ -1,0 +1,65 @@
+/* Extra pieces for the Options, Pre-market and CTA tabs. Cards, tiles, buttons and badges come from picturebook.css. */
+.panels h3 { font-size: 18px; margin: 0; }
+.panels p { margin: 0; max-width: 90ch; }
+.panels .dim { color: var(--text-2); }
+.panels .small { font-size: 13px; max-width: 130ch; }
+.panels .up { color: var(--up-ink); } .panels .dn { color: var(--down-ink); } .panels .am { color: var(--warn-text); }
+.panels ul { margin: 6px 0 0; padding-left: 20px; }
+.p-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 16px; }
+.p-head .big-h { display: flex; align-items: center; gap: 12px; }
+.badge.live { background: var(--wakatake); } .badge.stale, .badge.warn { background: var(--yamabuki); }
+.badge.simulated, .badge.error { background: var(--coral); }
+
+.panels .card:not(.tile) + .card:not(.tile), .p-row + .card, .card + .p-row, .p-row + .p-row, .tiles + *, .p-stage + * { margin-top: 18px; }
+.p-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 18px; margin-top: 18px; }
+.p-row > .card { min-width: 0; } .panels .p-row > .card:not(.tile) + .card:not(.tile) { margin-top: 0; }
+.p-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; margin-bottom: 18px; }
+.p-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
+.panels select, .panels input { border: 2.5px solid var(--ink); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; min-height: 38px; max-width: 100%; }
+.panels input[type="number"] { width: 100px; }
+.p-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.panels :is(select, input, summary):focus-visible { outline: 3px solid var(--mizu); outline-offset: 2px; }
+
+/* Tiles inside a card are flatter, so shadows don't stack up. */
+.panels .card .tile { box-shadow: none; border-width: 2.5px; border-radius: 16px; padding: 10px 14px; }
+.panels .card .tiles { gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.panels .card .tiles.two { grid-template-columns: 1fr 1fr; }
+.panels .tile .v { font-size: 23px; }
+
+.p-stage { position: relative; height: clamp(360px, 62vh, 620px); background: var(--surface); border: var(--outline); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.p-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.p-stage canvas:active { cursor: grabbing; }
+.p-hud { position: absolute; left: 0; top: 0; pointer-events: none; background: var(--washi); border: 2.5px solid var(--ink); border-radius: 14px; padding: 7px 14px 9px; min-width: 180px; font-size: 13px; }
+.p-hud b { font-size: 19px; font-weight: 400; } .p-hud dl { display: grid; grid-template-columns: auto auto; gap: 0 14px; margin: 2px 0 0; }
+.p-hud dt { color: var(--text-2); } .p-hud dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.p-legend { position: absolute; right: 18px; top: 12px; font-size: 13px; color: var(--text-2); pointer-events: none; }
+.p-ramp { display: inline-block; width: 96px; height: 12px; margin: 0 7px -1px; border: 2px solid var(--ink); border-radius: 999px; }
+.p-chart { position: relative; height: 270px; margin-top: 8px; }
+
+.panels table { font-variant-numeric: tabular-nums; }
+.panels th { cursor: default; white-space: normal; vertical-align: bottom; line-height: 1.3; }
+.p-row td, .p-row th { padding: 7px 6px; font-size: 13px; }
+#oTiles { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px; }
+#oTiles .tile { padding: 12px 14px; }
+.panels tr.spot td { background: var(--yamabuki); }
+.pill.BUY { background: var(--wakatake); } .pill.SELL { background: var(--coral); }
+
+.p-card { background: var(--surface); border: 2.5px solid var(--ink); border-radius: 18px; margin-top: 10px; overflow: hidden; }
+.p-card.flag > summary { background: var(--yamabuki-t); }
+.p-card > summary { display: grid; grid-template-columns: 70px 84px minmax(90px, 150px) 1fr auto; gap: 6px 14px; align-items: center; padding: 10px 16px; cursor: pointer; list-style: none; }
+.p-card > summary:hover { background: var(--mizu-t); }
+.p-card summary::-webkit-details-marker { display: none; }
+.p-card summary::after { content: "+"; font-size: 22px; line-height: 1; } .p-card[open] summary::after { content: "–"; }
+.p-card .sym { font-size: 17px; } .p-card .gap { font-size: 17px; font-variant-numeric: tabular-nums; }
+.p-meter { height: 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--surface); overflow: hidden; }
+.p-meter i { display: block; height: 100%; background: var(--mizu); } .flag > summary .p-meter i { background: var(--yamabuki); }
+.p-body { padding: 14px 18px 18px; border-top: 2.5px solid var(--ink); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.p-body .tiles { gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.p-body .tile { box-shadow: none; border-width: 2.5px; border-radius: 16px; padding: 10px 14px; }
+.p-scores { display: grid; grid-template-columns: max-content minmax(60px, 260px) max-content; gap: 6px 12px; align-items: center; font-size: 14px; margin-top: 8px; }
+@media (max-width: 640px) {
+  .p-card > summary { grid-template-columns: 58px 70px 1fr 18px; } .p-card summary .why { grid-column: 1 / -1; order: 5; }
+  .p-scores { grid-template-columns: minmax(0, 1fr) 70px max-content; font-size: 13px; }
+  .p-stage { height: 350px; }
+  .panels .card { padding: 14px; }
+}

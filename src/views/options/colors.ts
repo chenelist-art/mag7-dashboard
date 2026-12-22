@@ -1,7 +1,7 @@
 /** Colour ramps shared by the 3D surface, the flat map and the legend. */
 import type { Metric } from "../../quant/surfaceGrid";
 
-const SEQUENTIAL = ["#12305c", "#1673b8", "#35dcff", "#ffb633"], DIVERGING = ["#ff5470", "#8a2a4a", "#16233a", "#17739b", "#35dcff"];
+const SEQUENTIAL = ["#a8d3e6", "#b9daa5", "#f6d27a", "#f2a497"], DIVERGING = ["#e0705f", "#f2a497", "#f8f1e4", "#b9daa5", "#6fae5c"];
 export const ramp = (m: Metric): string[] => m === "gex" ? DIVERGING : SEQUENTIAL;
 const rgb = (h: string): number[] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 

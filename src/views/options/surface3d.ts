@@ -1,16 +1,16 @@
 /** The Three.js options surface. Loaded only when the Options tab opens. */
 import {
   AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, Line, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
+  MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, SphereGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import type { Material, Object3D } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { T } from "../../lib/terminal";
+import { FONT, T } from "../../lib/panels";
 import { heightOf } from "../../quant/surfaceGrid";
 import type { Grid } from "../../quant/surfaceGrid";
 import { rampColor } from "./colors";
 
-export interface Marker { strike: number; label: string; color: string }
+export interface Marker { strike: number; label: string; color: string; text: string }
 export interface Hover { row: number; col: number; x: number; y: number }
 export interface SceneInput { grid: Grid; markers: Marker[]; strikeLabel: (k: number) => string; valueLabel: (v: number) => string }
 
@@ -34,14 +34,14 @@ export class SurfaceScene {
   constructor(private readonly host: HTMLElement, private readonly onHover: (h: Hover | null) => void, onLost: () => void) {
     this.renderer = new WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    this.scene.background = new Color(T.bg);
+    this.scene.background = new Color(T.paper);
     const el = this.renderer.domElement;
     el.setAttribute("role", "img");
     el.setAttribute("aria-label", "3D options surface. Drag to rotate, scroll to zoom, right-drag to pan.");
     host.prepend(el);
-    const key = new DirectionalLight(0xffffff, 2.2); key.position.set(-4, 9, 6);
+    const key = new DirectionalLight(0xffffff, 1.3); key.position.set(-4, 9, 6);
     this.cursor.visible = false;
-    this.scene.add(new AmbientLight(0xffffff, 1.3), key, this.content, this.cursor);
+    this.scene.add(new AmbientLight(0xffffff, 2.1), key, this.content, this.cursor);
     this.controls = new OrbitControls(this.camera, el);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.09, minDistance: 6, maxDistance: 32, maxPolarAngle: Math.PI * 0.45 });
     el.style.touchAction = "pan-y"; // on phones, swiping up and down still scrolls the page
@@ -59,7 +59,7 @@ export class SurfaceScene {
 
   resetView(): void {
     const narrow = this.host.clientWidth < 600;
-    this.camera.position.set(narrow ? -9 : -6.8, narrow ? 10.5 : 7.2, narrow ? 18.5 : 11.4);
+    this.camera.position.set(narrow ? -7.8 : -6.8, narrow ? 9 : 7.2, narrow ? 16 : 11.4);
     this.controls.target.set(0.3, 0.8, 0);
     this.controls.update();
     this.dirty = true;
@@ -92,7 +92,7 @@ export class SurfaceScene {
     const lines = new BufferGeometry();
     lines.setAttribute("position", geo.getAttribute("position"));
     lines.setIndex(wire);
-    this.content.add(this.mesh, new LineSegments(lines, new LineBasicMaterial({ color: 0xeaf2ff, transparent: true, opacity: 0.34 })));
+    this.content.add(this.mesh, new LineSegments(lines, new LineBasicMaterial({ color: T.text, transparent: true, opacity: 0.5 })));
     this.axes(input);
     for (const m of input.markers) this.marker(m, input);
     this.leave();
@@ -135,7 +135,7 @@ export class SurfaceScene {
       if (!r.expiry) continue;
       const z = this.z(r.dte);
       seg(-W / 2, 0, z, W / 2, 0, z);
-      if (Math.abs(prev - z) > 0.55) { this.text(`${Math.max(0, Math.round(r.dte))}d`, new Vector3(W / 2 + 0.55, -0.05, z), T.dim); prev = z; }
+      if (Math.abs(prev - z) > 0.55) { this.text(`${Math.max(0, Math.round(r.dte))}d`, new Vector3(W / 2 + 0.8, -0.05, z), T.dim); prev = z; }
     }
     const bound = Math.max(Math.abs(grid.min), Math.abs(grid.max)), signed = grid.metric === "gex";
     for (let i = 0; i <= 4; i++) {
@@ -143,28 +143,29 @@ export class SurfaceScene {
       seg(-W / 2, y, -D / 2, W / 2, y, -D / 2);
       this.text(valueLabel(v) + (i === 4 && grid.top < grid.max ? " or more" : ""), new Vector3(-W / 2 - 0.6, y, -D / 2), T.dim);
     }
-    this.text("STRIKE", new Vector3(0, -0.1, D / 2 + 1.3), T.text, 1.15);
-    this.text("DAYS TO EXPIRY", new Vector3(W / 2 + 2.6, -0.1, 0.4), T.text, 1.15);
+    this.text("Strike", new Vector3(0, -0.1, D / 2 + 1.3), T.text, 1.15);
+    this.text("Days to expiry", new Vector3(W / 2 + 3.2, -0.1, 0.8), T.text, 1.15);
     const g = new BufferGeometry();
     g.setAttribute("position", new BufferAttribute(new Float32Array(pts), 3));
-    this.content.add(new LineSegments(g, new LineBasicMaterial({ color: T.line })));
+    this.content.add(new LineSegments(g, new LineBasicMaterial({ color: "#cbbfa9" })));
   }
 
   private marker(m: Marker, { grid }: SceneInput): void {
     const s = grid.strikes;
     if (m.strike < s[0]! || m.strike > s[s.length - 1]!) return;
-    const x = this.x(m.strike), plane = new Mesh(new PlaneGeometry(D, H + 0.5), new MeshBasicMaterial({ color: m.color, transparent: true, opacity: 0.16, side: DoubleSide, depthWrite: false }));
+    const x = this.x(m.strike), plane = new Mesh(new PlaneGeometry(D, H + 0.5), new MeshBasicMaterial({ color: m.color, transparent: true, opacity: 0.28, side: DoubleSide, depthWrite: false }));
     plane.rotation.y = Math.PI / 2; plane.position.set(x, (H + 0.5) / 2, 0);
     const top = H + 0.5, frame = new BufferGeometry().setFromPoints([[0, -1], [top, -1], [top, 1], [0, 1], [0, -1]].map(([y, z]) => new Vector3(x, y!, z! * D / 2)));
     this.content.add(plane, new Line(frame, new LineBasicMaterial({ color: m.color })));
-    this.text(m.label, new Vector3(x, top + (m.color === T.amber ? 0.75 : 0.3), -D / 2), m.color, 1.2);
+    this.text(m.label, new Vector3(x, top + (m.color === T.pain ? 0.8 : 0.3), -D / 2), m.text, 1.15);
   }
 
   private text(str: string, at: Vector3, color: string, size = 1): void {
-    const c = document.createElement("canvas"), g = c.getContext("2d")!, font = "700 44px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+    const c = document.createElement("canvas"), g = c.getContext("2d")!, font = "40px " + FONT;
     g.font = font; c.width = Math.ceil(g.measureText(str).width) + 16; c.height = 56;
     g.font = font; g.fillStyle = color; g.textBaseline = "middle"; g.fillText(str, 8, 30);
-    const sp = new Sprite(new SpriteMaterial({ map: new CanvasTexture(c), transparent: true, depthTest: false }));
+    const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace;
+    const sp = new Sprite(new SpriteMaterial({ map, transparent: true, depthTest: false }));
     sp.scale.set(0.42 * size * c.width / c.height, 0.42 * size, 1); sp.position.copy(at); sp.renderOrder = 5;
     this.content.add(sp);
   }

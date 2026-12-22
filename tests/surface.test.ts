@@ -125,8 +125,8 @@ describe("simulated chains", () => {
 describe("colours", () => {
   it("returns valid colours and clamps out-of-range heights", () => {
     expect(rampColor("iv", -3)).toBe(rampColor("iv", 0));
-    expect(rampColor("gex", 9)).toBe("#35dcff");
-    expect(rampColor("gex", 0.5)).toBe("#16233a");
+    expect(rampColor("gex", 9)).toBe("#6fae5c");
+    expect(rampColor("gex", 0.5)).toBe("#f8f1e4");
     for (let h = 0; h <= 1; h += 0.05) expect(rampColor("oi", h)).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

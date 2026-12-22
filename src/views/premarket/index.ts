@@ -2,7 +2,7 @@
 import { resources } from "../../data/load";
 import type { CtaPayload, OptionsPayload, PremarketPayload } from "../../data/types";
 import { $, all, esc, localTime, money, pct, safeUrl } from "../../lib/dom";
-import { sign, sourceNote, statusBadge, tile } from "../../lib/terminal";
+import { sign, sourceNote, statusBadge, tile } from "../../lib/panels";
 import { ANOMALY_DEFAULTS, rankAnomalies } from "../../quant/anomaly";
 import type { Anomaly, AnomalyConfig } from "../../quant/anomaly";
 import { attribute, DRIVERS } from "../../quant/attribution";
@@ -21,16 +21,16 @@ const FIELDS = [
 
 export function mount(): void {
   $("premarketView").innerHTML = `
-    <div class="t-head"><h2 class="t-title">Pre-market moves</h2><span id="pStatus"></span><span class="dim small" id="pAsof"></span></div>
+    <div class="p-head"><h2 class="big-h"><svg class="ico" aria-hidden="true"><use href="#i-loupe"/></svg>Pre-market moves</h2><span id="pStatus"></span><span class="dim small" id="pAsof"></span></div>
     <div id="pNote"></div>
     <div id="pBody" hidden>
-      <div class="t-tiles" id="pContext"></div>
+      <div class="tiles" id="pContext"></div>
       <p class="dim small" style="margin:14px 0 6px">A move is flagged when it beats the smallest gap plus any one of the Z-score, ATR or volume limits. The spread only affects the score.</p>
-      <div class="t-ctl" id="pCtl">${FIELDS.map((f) => `<label class="t-field">${f.label}<input type="number" min="0" step="${f.step}" data-f="${f.key}" value="${+(cfg[f.key] * f.scale).toFixed(4)}"></label>`).join("")}
-        <button class="t-btn" type="button" id="pReset">Default thresholds</button></div>
+      <div class="p-ctl" id="pCtl">${FIELDS.map((f) => `<label class="p-field">${f.label}<input type="number" min="0" step="${f.step}" data-f="${f.key}" value="${+(cfg[f.key] * f.scale).toFixed(4)}"></label>`).join("")}
+        <button class="btn" type="button" id="pReset">Default thresholds</button></div>
       <p id="pCount"></p>
       <div id="pList"></div>
-      <div class="t-panel"><h3>How to read this</h3><ul class="dim">
+      <div class="card"><h3>How to read this</h3><ul class="dim">
         <li>The bar is a 0 to 100 score. 50 means the move is right at your thresholds, and amber marks the ones that pass.</li>
         <li>Yahoo's free feed has no pre-market volume. The volume ratio therefore shows "n/a" and is left out of the score.</li>
         <li>The likely driver comes from fixed rules about timing: earnings dates, market moves, peers and options levels. It can suggest a cause but can't prove one.</li>
@@ -91,14 +91,14 @@ const fixed = (x: number | null, d: number, unit = ""): string => x == null ? "n
 function card(a: Anomaly, t: Attribution | null, g: GammaLevels | null): string {
   const s = a.ticker, m = a.m;
   const head = `<summary><span class="sym">${esc(s.symbol)}</span><span class="gap ${sign(m.gap ?? 0)}">${m.gap == null ? "—" : pct(m.gap, 1)}</span>
-    <span class="t-meter" title="Score ${a.score.toFixed(0)} of 100"><i style="width:${a.score}%"></i></span>
-    <span class="why">${t ? `<span class="t-badge ${a.flagged && t.driver === "unexplained" ? "warn" : ""}">${esc(DRIVERS[t.driver])}</span>` : '<span class="dim">No pre-market trades</span>'}</span></summary>`;
-  if (!t) return `<details class="t-card" data-k="${esc(s.symbol)}"${open.has(s.symbol) ? " open" : ""}>${head}<div class="t-body"><p>${esc(s.symbol)} had no trades before the open, so there is no gap to measure.</p></div></details>`;
+    <span class="p-meter" title="Score ${a.score.toFixed(0)} of 100"><i style="width:${a.score}%"></i></span>
+    <span class="why">${t ? `<span class="badge ${a.flagged && t.driver === "unexplained" ? "warn" : ""}">${esc(DRIVERS[t.driver])}</span>` : '<span class="dim">No pre-market trades</span>'}</span></summary>`;
+  if (!t) return `<details class="p-card" data-k="${esc(s.symbol)}"${open.has(s.symbol) ? " open" : ""}>${head}<div class="p-body"><p>${esc(s.symbol)} had no trades before the open, so there is no gap to measure.</p></div></details>`;
   const magnet = t.magnet, order = (Object.keys(DRIVERS) as Driver[]).filter((k): k is Exclude<Driver, "unexplained"> => k !== "unexplained");
   const notes = order.flatMap((k) => t.scores[k].notes);
-  return `<details class="t-card ${a.flagged ? "flag" : ""}" data-k="${esc(s.symbol)}"${open.has(s.symbol) ? " open" : ""}>${head}<div class="t-body">
+  return `<details class="p-card ${a.flagged ? "flag" : ""}" data-k="${esc(s.symbol)}"${open.has(s.symbol) ? " open" : ""}>${head}<div class="p-body">
     <p>${esc(t.summary)} <span class="dim">Confidence: ${t.confidence.toLowerCase()}.</span></p>
-    <div class="t-tiles">
+    <div class="tiles">
       ${tile("Gap", m.gap == null ? "—" : pct(m.gap, 2), `${money(s.prevClose)} to ${money(s.price)}`, sign(m.gap ?? 0))}
       ${tile("Gap Z-score", fixed(m.gapZ, 1), `vs its last ${s.gapN} opening gaps`)}
       ${tile("Gap / ATR", fixed(m.gapAtr, 2, "x"), `ATR(14) ${money(s.atr14)}`)}
@@ -106,7 +106,7 @@ function card(a: Anomaly, t: Attribution | null, g: GammaLevels | null): string 
       ${tile("Bid-ask spread", m.spread == null ? "n/a" : pct(m.spread, 2, false), m.spread == null ? "No live pre-market quote" : "")}
       ${tile("Nearest options level", magnet ? money(magnet.level) : "n/a", magnet ? `${magnet.label}, ${pct(magnet.distance)} away${g?.simulated ? " (simulated)" : ""}` : "", "am")}
     </div>
-    <div><h3>What fits the move</h3><div class="t-scores" style="margin-top:6px">${order.map((k) => `<span>${esc(DRIVERS[k])}</span><span class="t-meter"><i style="width:${Math.round(t.scores[k].score * 100)}%"></i></span><span>${Math.round(t.scores[k].score * 100)}%</span>`).join("")}</div>
+    <div><h3>What fits the move</h3><div class="p-scores" style="margin-top:6px">${order.map((k) => `<span>${esc(DRIVERS[k])}</span><span class="p-meter"><i style="width:${Math.round(t.scores[k].score * 100)}%"></i></span><span>${Math.round(t.scores[k].score * 100)}%</span>`).join("")}</div>
       ${notes.length ? `<ul class="dim">${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div>
     ${s.news.length ? `<div><h3>Latest headlines</h3><ul>${s.news.slice(0, 4).map((n) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a> <span class="dim small">${esc(n.source ?? "")}, ${esc(localTime(n.date))}</span></li>`).join("")}</ul></div>` : ""}
   </div></details>`;
