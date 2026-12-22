@@ -65,3 +65,47 @@ MARKET_BENCHMARKS = {
     "XLRE": ("Real Estate SPDR", "Real Estate"),
     "XLU": ("Utilities SPDR", "Utilities"),
 }
+
+# ---- Watchlist for the Options, Pre-market tabs ----
+# Extra tickers on top of the Mag 7. They are NOT part of the dip strategy or its backtest.
+WATCHLIST = {
+    "ORCL": "Oracle",
+    "SMCI": "Super Micro Computer",
+    "MSTR": "Strategy (MicroStrategy)",
+    "ASTS": "AST SpaceMobile",
+    "TMDX": "TransMedics",
+    "TTD": "The Trade Desk",
+    "INTC": "Intel",
+    "COST": "Costco",
+    "UNH": "UnitedHealth",
+}
+TRACKED = {**MAG7, **WATCHLIST}
+
+# Sector fund and close peers for each ticker (used to spot "the whole group is moving")
+SECTOR_ETF = {
+    "NVDA": "XLK", "MSFT": "XLK", "AAPL": "XLK", "ORCL": "XLK", "SMCI": "XLK", "MSTR": "XLK", "INTC": "XLK",
+    "GOOGL": "XLC", "META": "XLC", "TTD": "XLC", "ASTS": "XLC",
+    "TSLA": "XLY", "AMZN": "XLY", "COST": "XLP", "TMDX": "XLV", "UNH": "XLV",
+}
+PEERS = {
+    "NVDA": ["AMD", "AVGO", "SMCI"], "GOOGL": ["META", "MSFT", "AMZN"], "MSFT": ["ORCL", "GOOGL", "AMZN"],
+    "META": ["GOOGL", "PINS", "SNAP"], "AAPL": ["MSFT", "GOOGL"], "TSLA": ["RIVN", "GM", "F"],
+    "AMZN": ["WMT", "MSFT", "GOOGL"], "ORCL": ["MSFT", "CRM", "NOW"], "SMCI": ["NVDA", "DELL", "HPE"],
+    "MSTR": ["COIN", "MARA", "RIOT"], "ASTS": ["RKLB", "GSAT", "IRDM"], "TMDX": ["ISRG", "EW", "MDT"],
+    "TTD": ["META", "PINS", "MGNI"], "INTC": ["AMD", "NVDA", "MU"], "COST": ["WMT", "TGT", "BJ"],
+    "UNH": ["HUM", "CVS", "ELV"],
+}
+
+# ---- Options data (options.py -> options.json) ----
+OPTIONS_ENABLED = True
+OPTIONS_MAX_EXPIRIES = 8      # spread out from the nearest expiry to the longest one allowed below
+OPTIONS_MAX_DTE = 190         # ignore expiries further out than this many days
+OPTIONS_STRIKE_WINDOW = 0.40  # keep strikes within +/-40% of the share price
+
+# ---- Pre-market moves (premarket.py -> premarket.json) ----
+PREMARKET_ENABLED = True
+GAP_HISTORY_DAYS = 60         # past opening gaps used to judge what is "normal" for each stock
+
+# ---- CTA (trend-following fund) model (cta.py -> cta.json) ----
+CTA_ENABLED = True
+CTA_ASSETS = {"SPY": "S&P 500", "QQQ": "Nasdaq-100"}

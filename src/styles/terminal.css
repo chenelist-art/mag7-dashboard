@@ -1,0 +1,89 @@
+/* Dark terminal look for the Options, Pre-market and CTA tabs only (html[data-mode="terminal"]). */
+html[data-mode="terminal"] {
+  color-scheme: dark;
+  --t-bg: #070b14; --t-panel: #0d1524; --t-raise: #14203480; --t-line: #24344f; --t-text: #eaf2ff; --t-dim: #97abc9;
+  --t-cyan: #35dcff; --t-amber: #ffb633; --t-red: #ff5470; --t-green: var(--t-cyan);
+  --bg: var(--t-bg); --text: var(--t-text); --text-2: var(--t-dim); --text-3: var(--t-dim); --ink: var(--t-text);
+  background: var(--t-bg);
+}
+html[data-mode="terminal"] body { background: var(--t-bg); color: var(--t-text); font-family: "Barlow Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif; font-size: 17px; line-height: 1.45; }
+html[data-mode="terminal"] .hero, html[data-mode="terminal"] footer .train { display: none; }
+html[data-mode="terminal"] .wrap { max-width: 1320px; }
+html[data-mode="terminal"] footer { border-top: 1px solid var(--t-line); padding-top: 14px; font-size: 14px; }
+html[data-mode="terminal"] a { color: var(--t-cyan); text-decoration-color: var(--t-line); }
+html[data-mode="terminal"] .viewnav { gap: 6px; }
+html[data-mode="terminal"] .viewnav .btn {
+  border: 0; border-radius: 0; box-shadow: none; background: var(--t-panel); color: var(--t-dim); padding: 7px 20px; font-size: 16px;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+html[data-mode="terminal"] .viewnav .btn:hover { color: var(--t-text); background: var(--t-line); }
+html[data-mode="terminal"] .viewnav .btn[aria-current="page"] { background: var(--t-cyan); color: #04131a; font-weight: 700; }
+
+.terminal h2, .terminal h3 { font-weight: 700; letter-spacing: 0.02em; line-height: 1.15; }
+.terminal h3 { font-size: 20px; margin: 0; }
+.terminal p { margin: 0; max-width: 78ch; }
+.terminal .dim { color: var(--t-dim); }
+.terminal .small { font-size: 15px; max-width: 120ch; }
+.terminal .up { color: var(--t-cyan); } .terminal .dn { color: var(--t-red); } .terminal .am { color: var(--t-amber); }
+.t-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; }
+.t-title { font-size: 30px; margin: 0; padding: 2px 26px 4px 16px; background: var(--t-text); color: #060a12; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.t-badge { display: inline-block; padding: 1px 16px 2px 12px; font-size: 15px; font-weight: 700; background: var(--t-line); color: var(--t-text); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); white-space: nowrap; }
+.t-badge.live { background: var(--t-cyan); color: #04131a; } .t-badge.stale, .t-badge.warn { background: var(--t-amber); color: #1d1200; }
+.t-badge.simulated, .t-badge.hot { background: var(--t-red); color: #20020a; }
+.t-note { border-left: 4px solid var(--t-amber); background: var(--t-panel); padding: 8px 14px; margin-bottom: 14px; }
+.t-note.bad { border-color: var(--t-red); }
+.t-panel { background: var(--t-panel); border: 1px solid var(--t-line); padding: 14px 16px; min-width: 0; }
+.t-panel + .t-panel, .t-row + .t-panel, .t-panel + .t-row, .t-row + .t-row, .t-tiles + *, .t-stage + * { margin-top: 14px; }
+.t-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 14px; }
+.t-row > .t-panel + .t-panel { margin-top: 0; }
+.t-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; margin-bottom: 14px; }
+.t-field { display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: var(--t-dim); }
+.terminal select, .terminal input {
+  background: var(--t-panel); color: var(--t-text); border: 1px solid var(--t-line); border-radius: 0; padding: 7px 10px; font: inherit; font-size: 17px; min-height: 40px;
+}
+.terminal input[type="number"] { width: 100px; }
+.t-seg { display: flex; flex-wrap: wrap; }
+.t-seg button, .t-btn { background: var(--t-panel); color: var(--t-dim); border: 1px solid var(--t-line); padding: 7px 14px; font: inherit; font-size: 16px; min-height: 40px; cursor: pointer; }
+.t-seg button + button { border-left: 0; }
+.t-seg button:hover, .t-btn:hover { color: var(--t-text); background: var(--t-line); }
+.t-seg button[aria-pressed="true"] { background: var(--t-cyan); border-color: var(--t-cyan); color: #04131a; font-weight: 700; }
+.terminal :is(button, select, input, summary):focus-visible, html[data-mode="terminal"] .viewnav .btn:focus-visible { outline: 2px solid var(--t-amber); outline-offset: 2px; }
+.t-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: var(--t-panel); border: 1px solid var(--t-line); overflow: hidden; }
+.t-tile { padding: 10px 14px; box-shadow: 1px 1px 0 var(--t-line); }
+.t-tile .k { color: var(--t-dim); font-size: 15px; } .t-tile .v { font-size: 27px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; } .t-tile .s { color: var(--t-dim); font-size: 14px; }
+
+.t-stage { position: relative; height: clamp(360px, 62vh, 620px); background: #050810; border: 1px solid var(--t-line); overflow: hidden; }
+.t-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.t-stage canvas:active { cursor: grabbing; }
+.t-hud { position: absolute; left: 0; top: 0; pointer-events: none; background: #050810f2; border-left: 4px solid var(--t-cyan); padding: 7px 14px 8px 12px; min-width: 165px; font-size: 16px; }
+.t-hud b { font-size: 21px; } .t-hud dl { display: grid; grid-template-columns: auto auto; gap: 0 14px; margin: 2px 0 0; } .t-hud dt { color: var(--t-dim); } .t-hud dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.t-legend { position: absolute; left: 14px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; color: var(--t-dim); pointer-events: none; }
+.t-legend i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; }
+.t-ramp { display: inline-block; width: 90px; height: 10px; margin: 0 6px; }
+.t-chart { position: relative; height: 270px; margin-top: 8px; }
+
+.terminal table { font-size: 16px; font-variant-numeric: tabular-nums; }
+.terminal th { color: var(--t-dim); font-size: 15px; font-weight: 500; border-bottom: 1px solid var(--t-line); cursor: default; }
+.terminal td { border-bottom: 1px solid #1a2740; }
+.terminal tbody tr:hover, .terminal tr.on { background: var(--t-raise); }
+.terminal tr.spot td { background: var(--t-text); color: #060a12; font-weight: 700; }
+.terminal .tag { font-weight: 700; padding: 0 10px 1px 8px; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); display: inline-block; }
+.terminal .tag.BUY { background: var(--t-cyan); color: #04131a; } .terminal .tag.SELL { background: var(--t-red); color: #20020a; }
+
+.t-card { background: var(--t-panel); border: 1px solid var(--t-line); border-left: 5px solid var(--t-line); margin-top: 8px; }
+.t-card.flag { border-left-color: var(--t-amber); }
+.t-card summary { display: grid; grid-template-columns: 74px 84px minmax(90px, 150px) 1fr auto; gap: 4px 14px; align-items: center; padding: 10px 14px; cursor: pointer; list-style: none; }
+.t-card summary::-webkit-details-marker { display: none; }
+.t-card summary::after { content: "+"; font-size: 22px; color: var(--t-dim); } .t-card[open] summary::after { content: "–"; }
+.t-card .sym { font-size: 22px; font-weight: 700; } .t-card .gap { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.t-meter { height: 8px; background: var(--t-line); } .t-meter i { display: block; height: 100%; background: var(--t-dim); } .flag .t-meter i { background: var(--t-amber); }
+.t-body { padding: 2px 16px 16px; border-top: 1px solid var(--t-line); display: grid; gap: 14px; }
+.t-body > p { font-size: 18px; margin-top: 12px; }
+.t-body ul { margin: 4px 0 0; padding-left: 18px; }
+.t-scores { display: grid; grid-template-columns: max-content minmax(60px, 260px) max-content; gap: 5px 12px; align-items: center; font-size: 16px; }
+.t-scores .t-meter i { background: var(--t-cyan); }
+@media (max-width: 640px) {
+  .t-card summary { grid-template-columns: 62px 74px 1fr 20px; } .t-card summary .why { grid-column: 1 / -1; order: 5; }
+  .t-title { font-size: 25px; } .t-scores { grid-template-columns: 1fr max-content; } .t-scores .t-meter { grid-column: 1 / -1; order: 0; }
+  .t-legend { font-size: 13px; }
+}

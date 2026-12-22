@@ -1,10 +1,13 @@
 # Market & Mag 7 Dashboard
 
-A free, auto-updating dashboard with two parts:
+A free, auto-updating dashboard:
 
 - **S&P 500 market breadth**: how many of the ~500 stocks are rising or falling, overall and in each of the 11 sectors, over 1 day to 1 year. Also shows the share of stocks above their 50/200-day averages, new 52-week highs and lows, sector fund returns, top movers and a searchable table of every stock.
 - **Trade ideas**: stocks matching common technical setups (RSI, MACD, Bollinger Bands), each with its track record over the past ~2 years.
 - **Mag 7 dip strategy**: the Magnificent 7 (NVDA, GOOGL, MSFT, META, AAPL, TSLA, AMZN), with SPY and QQQ as benchmarks.
+- **Options 3D**: an interactive 3D surface of implied volatility, gamma exposure, delta or open interest for the Mag 7 and a 9-stock watchlist, with max pain, gamma flip, put/call ratios and Greeks.
+- **Pre-market**: ranks unusual moves before the open and suggests what fits them (earnings, the whole market, options hedging, or peers).
+- **CTA flows**: a model of where trend-following funds would buy and sell SPY and QQQ. It is an estimate, not real fund orders.
 
 Every weekday after the US market closes, GitHub runs a script that:
 
@@ -13,7 +16,8 @@ Every weekday after the US market closes, GitHub runs a script that:
 3. Backtests that rule since 2015 and compares every trade with SPY over the same dates
 4. Grabs the latest headlines and (optionally) asks Gemini for a 2–3 sentence summary
 5. Builds the S&P 500 market breadth numbers (`market.py`)
-6. Publishes the updated website on GitHub Pages
+6. Fetches options chains, pre-market moves and CTA model inputs
+7. Type-checks, tests and builds the page, then publishes it on GitHub Pages
 
 Cost: **$0** (public GitHub repo + Gemini free tier).
 
@@ -24,10 +28,12 @@ Cost: **$0** (public GitHub repo + Gemini free tier).
 | File | What it does |
 |---|---|
 | `config.py` | All settings: tickers, 15% threshold, hold period, AI model. **Edit this one.** |
-| `build.py` | Downloads data, computes signals + backtest, writes `docs/data.json`, then runs `market.py` |
-| `market.py` | S&P 500 market breadth: downloads every member's prices, counts rising/falling stocks by sector, writes `docs/market.json` |
-| `docs/index.html` | The dashboard page (reads `data.json` and `market.json`) |
-| `docs/chart.umd.js` | Chart.js library (bundled so the site doesn't depend on a CDN) |
+| `build.py` | Downloads data, computes signals + backtest, writes `public/data/data.json`, then runs the other jobs |
+| `market.py` | S&P 500 market breadth: downloads every member's prices, counts rising/falling stocks by sector, writes `public/data/market.json` |
+| `options.py`, `premarket.py`, `cta.py` | Data for the three newer tabs |
+| `index.html`, `src/` | The dashboard page, in TypeScript |
+| `tests/`, `tests_py/` | Tests for the page and the data jobs |
+| `ARCHITECTURE.md` | How it fits together, and every formula |
 | `.github/workflows/daily.yml` | The daily schedule on GitHub Actions |
 
 ---
@@ -54,24 +60,39 @@ Without this key everything else still works; the AI box just won't appear.
 
 ### 4. Run it once
 Repo → **Actions** tab → enable workflows if asked → **Daily update → Run workflow**.
-After ~2 minutes your site is live at:
+After ~5 minutes your site is live at:
 
 ```
 https://<your-username>.github.io/<repo-name>/
 ```
 
-After that it updates automatically **Tue–Sat at 5:30am Malaysia time** (right after each US trading day).
+If your repo isn't called `mag7-dashboard`, change `base` in `vite.config.ts` to match its name.
+
+After that it updates by itself: full updates after each US trading day, and options, pre-market and CTA data twice more on weekdays. GitHub often starts these runs 2–5 hours late. Pushing a code change to `main` also republishes the site.
+
+To update by hand: **Actions → Daily update → Run workflow**, then pick which data to refresh.
 
 ---
 
 ## Run it on your own computer (optional)
 
+You need [Node.js](https://nodejs.org/) 22 or newer.
+
+```bash
+npm ci
+npm run dev                  # then open http://localhost:5173/mag7-dashboard/
+npm run check                # type check, tests and production build
+```
+
+To refresh the data yourself (needs Python 3.12 or newer):
+
 ```bash
 pip install -r requirements.txt
-python build.py              # real data (add --no-ai to skip Gemini, --no-market to skip market breadth)
-python -m http.server -d docs
+python build.py              # everything (add --no-ai to skip Gemini, --no-market to skip market breadth)
+python build.py --only-extras   # just options, pre-market and CTA
 ```
-Open http://localhost:8000. You can't open `index.html` by double-clicking, because the browser blocks it from loading `data.json`. Serve the folder as shown above.
+
+Add `?mock=1` to the address to see the options, pre-market and CTA tabs with simulated data.
 
 `python build.py --sample` makes **fake** random prices, so you can test the page without internet.
 
@@ -83,6 +104,7 @@ Everything is in `config.py`:
 
 - **Different threshold or hold period**: change `DIP_THRESHOLD`, `HOLD_DAYS`, `LOOKBACK_DAYS`
 - **Add or remove stocks**: edit the `MAG7` dictionary (the name doesn't matter; every stock in it gets traded)
+- **Options and pre-market watchlist**: edit `WATCHLIST`, `SECTOR_ETF` and `PEERS`. These stocks don't affect the dip backtest
 - **Longer or shorter backtest**: change `BACKTEST_START`
 - **AI model**: change `GEMINI_MODEL` if Google retires the current one (see the [models list](https://ai.google.dev/gemini-api/docs/models))
 - **Update time**: edit the `cron` line in `.github/workflows/daily.yml` (times are in UTC; Malaysia is UTC+8)
@@ -125,10 +147,12 @@ Everything is in `config.py`:
 
 | Problem | Fix |
 |---|---|
-| Action fails at "Build data" with no prices | Yahoo sometimes rate-limits. Re-run it. The site keeps yesterday's data until then. |
+| Action fails at "Refresh everything" with no prices | Yahoo sometimes rate-limits. Re-run it. The site keeps yesterday's data until then. |
 | Action fails at "deploy" | Check **Settings → Pages → Source = GitHub Actions**. A one-off "No artifacts named github-pages" error is a GitHub hiccup; the workflow now waits a minute and retries once. |
 | Action fails at "git push" | **Settings → Actions → General → Workflow permissions → Read and write** |
 | Market breadth section says "No market data yet" | Check the Action log for "Market breadth failed". Usually Yahoo rate-limiting — re-run the workflow. |
+| A tab says "Simulated / Fallback Data" | Its data file is missing or damaged. Re-run the workflow. |
+| Pre-market volume shows "n/a" | Normal: Yahoo's free feed has no pre-market volume. |
 | AI summary missing | Check the secret name is exactly `GEMINI_API_KEY`, and look at the Action log for "AI summary failed" |
 | Updates stopped after a couple of months | GitHub pauses schedules on inactive repos. Open the **Actions** tab and re-enable the workflow. |
 

@@ -7,12 +7,14 @@ What it does, in order:
   3. Checks today's dip signal for each Mag 7 stock
   4. Backtests the dip rule since 2015 and compares each trade to SPY
   5. Grabs recent headlines and (optionally) asks Gemini for a short summary
-  6. Saves everything to docs/data.json, which the dashboard page reads
-  7. Builds market breadth for the whole S&P 500 (market.py -> docs/market.json)
+  6. Saves everything to public/data/data.json, which the dashboard page reads
+  7. Builds market breadth for the whole S&P 500 (market.py -> public/data/market.json)
+  8. Fetches options chains, pre-market moves and CTA model inputs (options.py, premarket.py, cta.py)
 
 Run:  python build.py            (real data)
       python build.py --sample   (fake data, for testing without internet)
       python build.py --no-market  (skip the S&P 500 market breadth part)
+      python build.py --only-extras (just options, pre-market and CTA data; quick, no AI calls)
 """
 
 import argparse
@@ -30,7 +32,7 @@ import requests
 
 import config as C
 
-OUT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "data.json")
+OUT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public", "data", "data.json")
 
 
 # ----------------------------------------------------------------------------
@@ -240,7 +242,14 @@ def main():
     ap.add_argument("--sample", action="store_true", help="use fake prices (offline test)")
     ap.add_argument("--no-ai", action="store_true", help="skip the Gemini summary")
     ap.add_argument("--no-market", action="store_true", help="skip the S&P 500 market breadth part")
+    ap.add_argument("--no-extras", action="store_true", help="skip the options, pre-market and CTA data")
+    ap.add_argument("--only-extras", action="store_true", help="only refresh the options, pre-market and CTA data")
     args = ap.parse_args()
+
+    if args.only_extras:
+        if not build_extras():
+            sys.exit("Options, pre-market and CTA data all failed.")
+        return
 
     names = {**C.MAG7, **C.BENCHMARKS}
     symbols = list(names)
@@ -278,8 +287,33 @@ def main():
             import market
             market.build_market(mag7=tuple(C.MAG7))
         except Exception:
-            print("  Market breadth failed — keeping the previous docs/market.json:")
+            print("  Market breadth failed — keeping the previous public/data/market.json:")
             traceback.print_exc()
+
+
+    if not args.sample and not args.no_extras:
+        build_extras()
+
+
+def build_extras():
+    """Options, pre-market and CTA files. Each fails on its own and keeps its previous file."""
+    import cta
+    import options
+    import premarket
+    jobs = [("options.json", C.OPTIONS_ENABLED, options.build_options),
+            ("premarket.json", C.PREMARKET_ENABLED, premarket.build_premarket),
+            ("cta.json", C.CTA_ENABLED, cta.build_cta)]
+    ok = 0
+    for name, enabled, job in jobs:
+        if not enabled:
+            continue
+        try:
+            job()
+            ok += 1
+        except Exception:
+            print(f"  {name} failed — keeping the previous file:")
+            traceback.print_exc()
+    return ok
 
 
 def process(sym, names, prices, bench_close, args):

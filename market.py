@@ -12,7 +12,7 @@ build.py calls build_market() after the Mag 7 part. It:
   5. Adds technical indicators for every stock (RSI, MACD, Bollinger Bands)
   6. Scans for common technical setups ("trade ideas") and checks how each one
      actually played out over the past few years (a quick backtest)
-  7. Saves it all to docs/market.json, which the dashboard page reads
+  7. Saves it all to public/data/market.json, which the dashboard page reads
 
 Run on its own:  python market.py
 """
@@ -30,7 +30,7 @@ import requests
 
 import config as C
 
-OUT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "market.json")
+OUT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public", "data", "market.json")
 PERIODS = {"1d": 1, "1w": 5, "1m": 21, "3m": 63, "1y": 252}   # trading days back; YTD handled separately
 
 
@@ -322,7 +322,7 @@ def scan_setups(S, ind, L):
 # 5. Put it together
 # ----------------------------------------------------------------------------
 def build_market(mag7=()):
-    """Download, analyse, save docs/market.json. Returns True on success."""
+    """Download, analyse, save public/data/market.json. Returns True on success."""
     print("Market breadth: fetching S&P 500 members...")
     members = fetch_members()
     symbols = list(members) + list(C.MARKET_BENCHMARKS)

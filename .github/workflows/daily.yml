@@ -1,18 +1,30 @@
 name: Daily update
 
 on:
+  # Code changes: check, build and publish with the data already in the repo.
+  push:
+    branches: [main]
   schedule:
+    # GitHub usually starts scheduled runs 2–5 hours late, so none of these can rely on exact times.
     # 21:30 UTC Mon–Fri = 5:30am Malaysia time Tue–Sat, after the US market closes.
-    # This early run often misses the latest close (Yahoo hasn't settled it yet,
-    # and GitHub usually starts scheduled runs 2–5 hours late).
+    # This early run often misses the latest close (Yahoo hasn't settled it yet).
     - cron: "30 21 * * 1-5"
-    # Catch-up run: 10:00 UTC Tue–Sat = 6pm Malaysia time, well after Yahoo has
-    # the final close and still hours before the next US open (9:30pm Malaysia).
+    # Catch-up run: 10:00 UTC Tue–Sat = 6pm Malaysia time, well after Yahoo has the final close.
     - cron: "0 10 * * 2-6"
+    # Options, pre-market and CTA only (quick, no AI calls): before the US open...
+    - cron: "17 11 * * 1-5"
+    # ...and during US trading hours, when option bids and asks are live.
+    - cron: "47 14 * * 1-5"
   workflow_dispatch:        # adds a "Run workflow" button for manual runs
+    inputs:
+      data:
+        description: Which data to refresh
+        type: choice
+        options: [everything, options-premarket-cta, nothing]
+        default: everything
 
 permissions:
-  contents: write           # save the new data.json back to the repo
+  contents: write           # save the new data files back to the repo
   pages: write              # publish the website
   id-token: write
 
@@ -23,37 +35,69 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy-retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements*.txt
 
       - name: Install packages
-        run: pip install -r requirements.txt
+        run: |
+          npm ci
+          pip install -r requirements-dev.txt
 
-      - name: Build data
+      # Checks come first and use saved test data, so a bad code change never publishes
+      # and an odd day of market data never blocks an update.
+      - name: Type check
+        run: npm run typecheck
+      - name: Test the site
+        run: npm test
+      - name: Test the data jobs
+        run: python -m pytest -q tests_py
+
+      - name: Refresh everything
+        if: >-
+          (github.event_name == 'schedule' && (github.event.schedule == '30 21 * * 1-5' || github.event.schedule == '0 10 * * 2-6'))
+          || (github.event_name == 'workflow_dispatch' && inputs.data == 'everything')
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # optional; skip AI summary if not set
         run: python build.py
 
+      - name: Refresh options, pre-market and CTA data
+        if: >-
+          (github.event_name == 'schedule' && github.event.schedule != '30 21 * * 1-5' && github.event.schedule != '0 10 * * 2-6')
+          || (github.event_name == 'workflow_dispatch' && inputs.data == 'options-premarket-cta')
+        run: python build.py --only-extras
+
+      - name: Build the site
+        run: npm run build
+
       - name: Save data to the repo
+        if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/*.json
+          git add public/data/*.json
           git diff --staged --quiet || git commit -m "Daily data update $(date -u +%F)"
+          git pull --rebase origin main
           git push
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: docs
+          path: dist
       # GitHub sometimes can't see the just-uploaded site files for a few seconds
       # ("No artifacts named github-pages were found"). If the first try fails,
       # wait a minute and try once more instead of failing the whole run.
